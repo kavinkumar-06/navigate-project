@@ -94,7 +94,7 @@ function App() {
             } 
           />
           <Route 
-            path="/instructor/curriculum/:courseId" 
+            path="/instructor/curriculum/:courseId?" 
             element={
               currentUser?.role === 'instructor' ? 
                 <CurriculumMapping /> : 

@@ -44,6 +44,9 @@ import {
     Alert,
     Box,
     Button,
+    Card,
+    CardActions,
+    CardContent,
     Chip,
     CircularProgress,
     Container,
@@ -69,11 +72,12 @@ import {
     Tooltip,
     Typography
 } from '@mui/material';
-import { useEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 
 // Import curriculum service
 import curriculumService from '../../services/curriculumService';
+import { getMergedInstructorCourses } from '../../data/instructorCourses';
 
 // Bloom's Taxonomy Levels
 const bloomLevels = [
@@ -95,7 +99,7 @@ const competencyLevels = [
 const CurriculumMapping = () => {
   const { courseId } = useParams();
   const navigate = useNavigate();
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(() => !!courseId);
   const [error, setError] = useState(null);
   const [course, setCourse] = useState({
     id: courseId || '1',
@@ -113,7 +117,16 @@ const CurriculumMapping = () => {
   const [generatingTopics, setGeneratingTopics] = useState(false);
   const [activeTab, setActiveTab] = useState(0);
   const [hoveredCell, setHoveredCell] = useState(null);
-  
+
+  // Avoid showing stale curriculum UI when moving from /curriculum → /curriculum/:id
+  useLayoutEffect(() => {
+    if (courseId) {
+      setLoading(true);
+    } else {
+      setLoading(false);
+    }
+  }, [courseId]);
+
   // Helper function to render the correct icon based on icon name
   const renderTopicIcon = (iconName) => {
     const iconMap = {
@@ -155,19 +168,25 @@ const CurriculumMapping = () => {
     return iconMap[iconName] || <SchoolIcon />;
   };
 
-  // Load course data
+  // Load course data (sidebar links to /instructor/curriculum without an id — show course picker)
   useEffect(() => {
-    setLoading(true);
     setError(null);
-    
+
+    if (!courseId) {
+      setLoading(false);
+      return;
+    }
+
+    setLoading(true);
+
     const fetchCourseData = async () => {
       try {
         // First, check if we have course data from the course management page
         const currentCourseStr = localStorage.getItem('currentCourse');
-        
+
         if (currentCourseStr) {
           const currentCourse = JSON.parse(currentCourseStr);
-          
+
           // If the courseId matches, use the stored course data
           if (currentCourse.id === courseId) {
             setCourse(prevCourse => ({
@@ -178,78 +197,16 @@ const CurriculumMapping = () => {
               description: currentCourse.description,
               topics: currentCourse.topics || []
             }));
-            
+
             setLoading(false);
             return;
           }
         }
-        
+
         // If no stored course data or different course ID, try to fetch from API
-        if (courseId) {
-          // This would be an API call in a real app
-          const response = await curriculumService.getCurriculumMap(courseId);
-          if (response && response.course) {
-            setCourse(response.course);
-          }
-        } else {
-          // Set up an empty course structure with default values
-          const emptyCourse = {
-            id: 'new', // Will be replaced with real ID after save
-            title: '',
-            code: '',
-            description: '',
-            learningOutcomes: [],            assessments: [
-              {
-                id: '1',
-                title: 'Java Data Structures Assessment',
-                type: 'Exam',
-                topics: [],
-                questions: 0,
-                totalPoints: 100
-              },
-              {
-                id: '2',
-                title: 'Final Project',
-                type: 'Project',
-                topics: [],
-                questions: 0,
-                totalPoints: 100
-              },
-              {
-                id: '3',
-                title: 'Final Exam',
-                type: 'Exam',
-                topics: [],
-                questions: 0,
-                totalPoints: 100
-              }
-            ],
-            topics: [],
-            programOutcomes: [
-              {
-                id: '1',
-                text: 'Apply knowledge appropriate to the discipline',
-                mappedOutcomes: []
-              },
-              {
-                id: '2',
-                text: 'Analyze problems and identify requirements appropriate to its solution',
-                mappedOutcomes: []
-              },
-              {
-                id: '3',
-                text: 'Design, implement, and evaluate solutions to meet desired needs',
-                mappedOutcomes: []
-              },
-              {
-                id: '4',
-                text: 'Use current techniques, skills, and tools necessary for professional practice',
-                mappedOutcomes: []
-              }
-            ]
-          };
-          
-          setCourse(emptyCourse);
+        const response = await curriculumService.getCurriculumMap(courseId);
+        if (response && response.course) {
+          setCourse(response.course);
         }
       } catch (error) {
         console.error('Error loading course data:', error);
@@ -258,7 +215,7 @@ const CurriculumMapping = () => {
         setLoading(false);
       }
     };
-    
+
     fetchCourseData();
   }, [courseId]);
   
@@ -519,6 +476,65 @@ const CurriculumMapping = () => {
     }
   };
   
+  const handleSelectCourseForMapping = (selected) => {
+    localStorage.setItem(
+      'currentCourse',
+      JSON.stringify({
+        id: selected.id,
+        title: selected.title,
+        code: selected.code,
+        description: selected.description,
+        topics: selected.topics || []
+      })
+    );
+    navigate(`/instructor/curriculum/${selected.id}`);
+  };
+
+  // Sidebar "Curriculum Mapping" has no course id — choose a course first
+  if (!courseId) {
+    const courses = getMergedInstructorCourses();
+    return (
+      <Container maxWidth="lg" sx={{ mt: 4, mb: 4 }}>
+        <Box sx={{ mb: 3, display: 'flex', alignItems: 'center', gap: 1 }}>
+          <IconButton onClick={() => navigate('/instructor/dashboard')} aria-label="Back to dashboard">
+            <ArrowBackIcon />
+          </IconButton>
+          <Typography variant="h4" component="h1" fontWeight="bold">
+            Curriculum mapping
+          </Typography>
+        </Box>
+        <Typography variant="body1" color="text.secondary" sx={{ mb: 3 }}>
+          Pick a course to map learning outcomes to assessments, schedule tests by topic, and review AI-generated plans.
+          Use the Learning Outcomes and Assessment Mapping tabs after you open a course.
+        </Typography>
+        <Grid container spacing={2}>
+          {courses.map((c) => (
+            <Grid item xs={12} sm={6} md={4} key={c.id}>
+              <Card variant="outlined" sx={{ height: '100%', display: 'flex', flexDirection: 'column' }}>
+                <CardContent sx={{ flexGrow: 1 }}>
+                  <Typography variant="h6" component="h2" gutterBottom>
+                    {c.title}
+                  </Typography>
+                  <Typography variant="subtitle2" color="text.secondary" gutterBottom>
+                    {c.code} · {c.term || '—'}
+                  </Typography>
+                  <Typography variant="body2" color="text.secondary" sx={{ display: '-webkit-box', WebkitLineClamp: 3, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>
+                    {c.description}
+                  </Typography>
+                </CardContent>
+                <CardActions sx={{ px: 2, pb: 2 }}>
+                  <Button variant="contained" fullWidth onClick={() => handleSelectCourseForMapping(c)}>
+                    Open curriculum map
+                  </Button>
+                </CardActions>
+              </Card>
+            </Grid>
+          ))}
+        </Grid>
+      </Container>
+    );
+  }
+
   // Render loading state
   if (loading) {
     return (
