@@ -33,7 +33,7 @@ class PlagiarismDetector {
     });
     
     // Model names
-    this.geminiModel = process.env.GEMINI_MODEL || 'gemini-pro';
+    this.geminiModel = process.env.GEMINI_MODEL || 'gemini-2.5-flash';
     this.embeddingModel = process.env.EMBEDDING_MODEL || 'sentence-transformers/all-MiniLM-L6-v2';
     
     // Similarity threshold for flagging content (0.0 to 1.0)

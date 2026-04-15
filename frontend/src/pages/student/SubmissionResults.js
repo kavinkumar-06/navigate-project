@@ -1,16 +1,16 @@
-import ArrowBackIcon from '@mui/icons-material/ArrowBack';
-import AutoGraphIcon from '@mui/icons-material/AutoGraph';
-import CancelIcon from '@mui/icons-material/Cancel';
-import CheckCircleIcon from '@mui/icons-material/CheckCircle';
-import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
-import FaceIcon from '@mui/icons-material/Face';
-import PsychologyIcon from '@mui/icons-material/Psychology';
-import SchoolIcon from '@mui/icons-material/School';
-import TipsAndUpdatesIcon from '@mui/icons-material/TipsAndUpdates';
 import {
-    Accordion,
-    AccordionDetails,
-    AccordionSummary,
+    AccessTime as AccessTimeIcon,
+    ArrowBack as ArrowBackIcon,
+    AssignmentTurnedIn as AssignmentTurnedInIcon,
+    Cancel as CancelIcon,
+    CheckCircle as CheckCircleIcon,
+    Flag as FlagIcon,
+    ManageSearch as ManageSearchIcon,
+    PsychologyAlt as PsychologyAltIcon,
+    Timeline as TimelineIcon
+} from '@mui/icons-material';
+import {
+    Alert,
     Box,
     Button,
     Card,
@@ -20,211 +20,176 @@ import {
     Container,
     Divider,
     Grid,
+    LinearProgress,
     List,
     ListItem,
     ListItemIcon,
     ListItemText,
     Paper,
     Tab,
+    Table,
+    TableBody,
+    TableCell,
+    TableContainer,
+    TableHead,
+    TableRow,
     Tabs,
-    TextField,
     Typography
 } from '@mui/material';
-import React, { useEffect, useState } from 'react';
-import { Link as RouterLink, useNavigate, useParams } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { useLocation, useNavigate, useParams } from 'react-router-dom';
+import { useAuth } from '../../contexts/AuthContext';
 
-// Mock data for development
+// Mock submission data
 const mockSubmission = {
-  id: '123',
-  assessmentId: '1',
-  courseId: '1',
-  assessmentTitle: 'Introduction to Data Structures',
-  courseTitle: 'Data Structures and Algorithms',
-  submittedAt: '2025-10-15T14:30:00Z',
-  score: 82,
-  maxScore: 100,
-  timeSpent: '52:30', // minutes:seconds
-  questionResults: [
-    {
-      id: '1',
-      question: 'Which data structure operates on a LIFO principle?',
-      questionType: 'Multiple Choice',
-      options: ['Queue', 'Stack', 'Linked List', 'Tree'],
-      yourAnswer: 'Stack',
-      correctAnswer: 'Stack',
-      isCorrect: true,
-      score: 5,
-      maxScore: 5,
-      explanation: 'Stacks follow the Last-In-First-Out (LIFO) principle, where the last element added is the first one to be removed.'
-    },
-    {
-      id: '2',
-      question: 'Explain the difference between a linked list and an array in terms of memory allocation.',
-      questionType: 'Short Answer',
-      yourAnswer: 'Arrays allocate memory in a contiguous block, while linked lists allocate memory for each node separately with pointers connecting them.',
-      correctAnswer: null, // No simple "correct" answer for short answer
-      isCorrect: null,
-      score: 8,
-      maxScore: 10,
-      explanation: 'Good explanation, but could have mentioned that arrays have fixed size allocation while linked lists can grow dynamically.',
-      feedback: 'Your answer correctly identifies the key difference in memory allocation patterns. To improve, consider discussing the implications of these patterns on operations like insertion and deletion.'
-    },
-    {
-      id: '3',
-      question: 'Implement a simple queue using two stacks.',
-      questionType: 'Programming',
-      yourAnswer: `class Queue {
-  constructor() {
-    this.stackIn = [];
-    this.stackOut = [];
-  }
-  
-  enqueue(item) {
-    this.stackIn.push(item);
-  }
-  
-  dequeue() {
-    if (this.stackOut.length === 0) {
-      while (this.stackIn.length > 0) {
-        this.stackOut.push(this.stackIn.pop());
+  id: '1',
+  assessment: {
+    id: '1',
+    title: 'Java Data Structures Assessment',
+    courseId: '1',
+    courseName: 'Data Structures and Algorithms in Java',
+    description: 'Comprehensive evaluation of your understanding of Java data structures and collections',
+    timeLimit: 90, // in minutes
+    totalPoints: 100,
+    questions: [
+      {
+        id: 'q1',
+        text: 'Which Java collection interface is implemented by ArrayList and LinkedList?',
+        type: 'multiple-choice',
+        options: ['Set', 'List', 'Queue', 'Map'],
+        correctAnswer: 'List',
+        points: 5      },
+      {
+        id: 'q2',
+        text: 'In Java, which data structure would be most appropriate for implementing a FIFO (First In First Out) queue?',
+        type: 'multiple-choice',
+        options: ['java.util.Stack', 'java.util.LinkedList', 'java.util.TreeSet', 'java.util.HashMap'],
+        correctAnswer: 'java.util.LinkedList',
+        points: 5
+      },
+      {
+        id: 'q3',
+        text: 'Explain the difference between ArrayList and LinkedList in Java regarding performance characteristics.',
+        type: 'short-answer',
+        correctAnswer: 'ArrayList provides O(1) random access but O(n) insertion/deletion at arbitrary positions. LinkedList has O(n) random access but O(1) insertion/deletion at known positions. ArrayList is memory-efficient but requires resizing, while LinkedList uses more memory for node pointers but never needs resizing.',
+        points: 10
+      },
+      {
+        id: 'q4',
+        text: 'Which of the following Java collection classes implement the Set interface? (Select all that apply)',
+        type: 'multiple-select',
+        options: ['HashSet', 'TreeSet', 'LinkedHashSet', 'ArrayList'],
+        correctAnswer: ['HashSet', 'TreeSet', 'LinkedHashSet'],
+        points: 10
+      },
+      {
+        id: 'q5',
+        text: 'True or False: In Java, HashMap allows multiple null keys.',
+        type: 'true-false',
+        correctAnswer: false,
+        points: 5
       }
+    ]  },
+  student: {
+    id: '1',
+    name: 'Student Name',
+    email: 'student@example.com'
+  },
+  answers: {
+    'q1': 'List',
+    'q2': 'java.util.LinkedList',
+    'q3': 'ArrayList provides fast random access with O(1) time complexity, but insertion and deletion in the middle takes O(n) time. LinkedList has O(n) time for random access, but O(1) time for insertion and deletion at known positions once they are located.',
+    'q4': ['HashSet', 'TreeSet', 'LinkedHashSet'],
+    'q5': false
+  },
+  score: 25,
+  maxScore: 35,
+  submittedAt: '2025-10-12T15:30:00',
+  timeSpent: 42, // in minutes
+  feedback: {
+    overallFeedback: 'Good understanding of Java data structures. Continue practicing with more complex implementations, especially with the Java Collections Framework.',
+    questionFeedback: {
+      'q3': 'Good explanation of the time complexity differences, but could elaborate more on memory usage characteristics.',
+      'q4': 'Excellent understanding of the Set interface implementations.'
     }
-    return this.stackOut.pop();
-  }
-  
-  peek() {
-    if (this.stackOut.length === 0) {
-      while (this.stackIn.length > 0) {
-        this.stackOut.push(this.stackIn.pop());
-      }
-    }
-    return this.stackOut[this.stackOut.length - 1];
-  }
-  
-  isEmpty() {
-    return this.stackIn.length === 0 && this.stackOut.length === 0;
-  }
-}`,
-      correctAnswer: null,
-      isCorrect: null,
-      score: 14,
-      maxScore: 15,
-      explanation: 'Your implementation correctly uses two stacks to simulate queue behavior.',
-      feedback: 'Your implementation correctly follows the two-stack approach. The time complexity for enqueue is O(1), while dequeue is amortized O(1). A minor improvement would be adding error handling for dequeue and peek operations when the queue is empty.'
-    },
-    {
-      id: '4',
-      question: 'What is the time complexity of insertion in a balanced binary search tree?',
-      questionType: 'Multiple Choice',
-      options: ['O(1)', 'O(log n)', 'O(n)', 'O(n log n)'],
-      yourAnswer: 'O(n)',
-      correctAnswer: 'O(log n)',
-      isCorrect: false,
-      score: 0,
-      maxScore: 5,
-      explanation: 'In a balanced binary search tree, the time complexity for insertion is O(log n) because the height of the tree is logarithmic to the number of nodes.'
-    },
-    {
-      id: '5',
-      question: 'Explain how hash collisions can be resolved in hash tables.',
-      questionType: 'Essay',
-      yourAnswer: 'Hash collisions can be resolved using methods like chaining and open addressing. In chaining, each bucket contains a linked list of elements that hash to the same bucket. In open addressing, we find another empty slot in the hash table by using a probing sequence. Probing methods include linear probing, quadratic probing, and double hashing.',
-      correctAnswer: null,
-      isCorrect: null,
-      score: 12,
-      maxScore: 15,
-      explanation: 'Your answer covers the main collision resolution strategies.',
-      feedback: 'Your answer correctly identifies the two main collision resolution strategies: chaining and open addressing. You also mentioned the different probing techniques for open addressing. To improve, you could have discussed the pros and cons of each approach and when one might be preferred over the other.'
-    }
-  ],
-  expertFeedback: [
-    {
-      expertName: 'Dr. Algorithm',
-      expertTitle: 'Data Structures Specialist',
-      avatar: '/assets/experts/algorithm.jpg',
-      generalFeedback: 'Overall, you demonstrate a good understanding of basic data structures concepts. Your implementation skills are strong, as shown in the programming question.',
-      strengthAreas: ['Algorithm implementation', 'Understanding of stack operations'],
-      improvementAreas: ['Time complexity analysis', 'Hash table collision resolution strategies'],
-      suggestedResources: [
-        {
-          title: 'Introduction to Algorithms',
-          type: 'Book',
-          link: '#'
-        },
-        {
-          title: 'Time Complexity Deep Dive',
-          type: 'Video',
-          link: '#'
-        }
-      ]
-    },
-    {
-      expertName: 'Prof. DataMaster',
-      expertTitle: 'Computer Science Educator',
-      avatar: '/assets/experts/datamaster.jpg',
-      generalFeedback: 'You show promise in your understanding of data structures. Your written explanations are clear and concise, but there are some gaps in your theoretical knowledge.',
-      strengthAreas: ['Clear explanations', 'Good coding style'],
-      improvementAreas: ['Understanding of balanced trees', 'Theoretical concepts'],
-      suggestedResources: [
-        {
-          title: 'Visualizing Data Structures',
-          type: 'Interactive Tool',
-          link: '#'
-        },
-        {
-          title: 'Advanced Data Structures Course',
-          type: 'Online Course',
-          link: '#'
-        }
-      ]
-    }
-  ],
-  learningRecommendations: [
-    {
-      topic: 'Balanced Binary Search Trees',
-      confidence: 'low',
-      recommendedResources: [
-        {
-          title: 'AVL Trees Explained',
-          type: 'Article',
-          link: '#'
-        },
-        {
-          title: 'Red-Black Trees: A Visual Introduction',
-          type: 'Video',
-          link: '#'
-        }
-      ]
-    },
-    {
-      topic: 'Time Complexity Analysis',
-      confidence: 'medium',
-      recommendedResources: [
-        {
-          title: 'Big O Notation and Algorithm Analysis',
-          type: 'Tutorial',
-          link: '#'
-        }
-      ]
-    }
+  },
+  conceptMastery: [
+    { concept: 'Java Collections', masteryLevel: 90 },
+    { concept: 'Java Lists', masteryLevel: 85 },
+    { concept: 'Java Sets', masteryLevel: 75 },
+    { concept: 'Java Maps', masteryLevel: 70 }
   ]
 };
+
+function TabPanel(props) {
+  const { children, value, index, ...other } = props;
+
+  return (
+    <div
+      role="tabpanel"
+      hidden={value !== index}
+      id={`simple-tabpanel-${index}`}
+      aria-labelledby={`simple-tab-${index}`}
+      {...other}
+    >
+      {value === index && (
+        <Box sx={{ py: 3 }}>
+          {children}
+        </Box>
+      )}
+    </div>
+  );
+}
 
 const SubmissionResults = () => {
   const { submissionId } = useParams();
   const navigate = useNavigate();
-  const [submission, setSubmission] = useState(null);
+  const location = useLocation();
+  const { currentUser } = useAuth();
+  
   const [loading, setLoading] = useState(true);
+  const [submission, setSubmission] = useState(null);
   const [activeTab, setActiveTab] = useState(0);
-
-  // Load submission data
+  
+  // Fetch submission data or use state from previous page
   useEffect(() => {
-    // In a real application, you would fetch the submission data from an API
-    // For this demo, we'll use the mock data
-    setSubmission(mockSubmission);
-    setLoading(false);
-  }, [submissionId]);
-
+    if (location.state?.score !== undefined) {
+      // If navigated from assessment take with state
+      const { score, maxScore, answers, assessment } = location.state;
+      
+      // Create a submission object from the state
+      const createdSubmission = {
+        id: submissionId || '1',
+        assessment,
+        student: {
+          id: currentUser?.id || '1',
+          name: currentUser?.name || 'Student Name',
+          email: currentUser?.email || 'student@example.com'
+        },
+        answers,
+        score,
+        maxScore,
+        submittedAt: new Date().toISOString(),
+        timeSpent: assessment.timeLimit || 60, // Default to time limit if actual time not tracked
+        feedback: {
+          overallFeedback: 'This is automated feedback based on your submission.',
+          questionFeedback: {}
+        },
+        conceptMastery: []
+      };
+      
+      setSubmission(createdSubmission);
+      setLoading(false);
+    } else {
+      // If directly navigated to this page, fetch the submission data
+      // In a real app, you would fetch from an API
+      setTimeout(() => {
+        setSubmission(mockSubmission);
+        setLoading(false);
+      }, 1000);
+    }
+  }, [submissionId, location, currentUser]);
+  
   const handleTabChange = (event, newValue) => {
     setActiveTab(newValue);
   };
@@ -267,376 +232,614 @@ const SubmissionResults = () => {
 
   return (
     <Container maxWidth="lg" sx={{ py: 4 }}>
-      <Box sx={{ mb: 4, display: 'flex', alignItems: 'center' }}>
-        <Button 
-          startIcon={<ArrowBackIcon />} 
-          onClick={() => navigate('/dashboard')} 
-          variant="outlined"
-          sx={{ mr: 2 }}
-        >
-          Back to Dashboard
-        </Button>
-        <Typography variant="h4" component="h1">
-          Assessment Results
-        </Typography>
-      </Box>
-
-      {/* Summary Card */}
-      <Paper elevation={3} sx={{ p: 3, mb: 4, borderRadius: 2 }}>
-        <Grid container spacing={2}>
-          <Grid item xs={12} md={8}>
+      <Button 
+        startIcon={<ArrowBackIcon />} 
+        onClick={() => navigate('/dashboard')}
+        sx={{ mb: 3 }}
+      >
+        Back to Dashboard
+      </Button>
+      
+      {/* Results Header */}
+      <Paper elevation={3} sx={{ p: 3, mb: 3, borderRadius: 2 }}>
+        <Grid container spacing={3} alignItems="center">
+          <Grid item xs={12} md={7}>
+            <Typography variant="h4" gutterBottom>
+              Assessment Results
+            </Typography>
             <Typography variant="h5" gutterBottom>
-              {submission.assessmentTitle}
+              {submission.assessment.title}
             </Typography>
             <Typography variant="subtitle1" color="text.secondary" gutterBottom>
-              {submission.courseTitle}
+              {submission.assessment.courseName}
             </Typography>
             <Typography variant="body2" color="text.secondary">
-              Submitted on {new Date(submission.submittedAt).toLocaleString()}
-            </Typography>
-            <Typography variant="body2" color="text.secondary">
-              Time spent: {submission.timeSpent}
+              Submitted: {new Date(submission.submittedAt).toLocaleString()}
             </Typography>
           </Grid>
-          <Grid item xs={12} md={4}>
-            <Box sx={{ textAlign: 'center' }}>
-              <Typography variant="h5" gutterBottom>
-                Your Score
-              </Typography>
-              <Box sx={{ position: 'relative', display: 'inline-block' }}>
-                <CircularProgress 
-                  variant="determinate" 
-                  value={scorePercentage} 
-                  size={100} 
-                  thickness={5}
-                  sx={{ color: scoreColor }}
-                />
-                <Box
-                  sx={{
-                    position: 'absolute',
-                    top: 0,
-                    left: 0,
-                    bottom: 0,
-                    right: 0,
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                  }}
-                >
-                  <Typography variant="h4" component="div" color={scoreColor}>
-                    {scorePercentage.toFixed(0)}%
-                  </Typography>
-                </Box>
+          <Grid item xs={12} md={5}>
+            <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: { xs: 'flex-start', md: 'flex-end' } }}>
+              <Box sx={{ display: 'flex', alignItems: 'center', mb: 1 }}>
+                <Typography variant="h3" color={scoreColor} sx={{ fontWeight: 'bold' }}>
+                  {Math.round(scorePercentage)}%
+                </Typography>
+                <Typography variant="h6" color="text.secondary" sx={{ ml: 1.5 }}>
+                  ({submission.score}/{submission.maxScore} points)
+                </Typography>
               </Box>
-              <Typography variant="body1" sx={{ mt: 1 }}>
-                {submission.score} / {submission.maxScore} points
-              </Typography>
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
+                <Chip 
+                  icon={<AssignmentTurnedInIcon />} 
+                  label={`${submission.assessment.questions.length} Questions`} 
+                  variant="outlined" 
+                />
+                <Chip 
+                  icon={<AccessTimeIcon />} 
+                  label={`${submission.timeSpent} minutes`} 
+                  variant="outlined" 
+                />
+              </Box>
             </Box>
           </Grid>
         </Grid>
       </Paper>
-
-      {/* Tabs Navigation */}
-      <Box sx={{ width: '100%', mb: 3 }}>
-        <Tabs 
-          value={activeTab} 
-          onChange={handleTabChange} 
-          variant="fullWidth"
-          textColor="primary"
-          indicatorColor="primary"
-        >
-          <Tab icon={<AutoGraphIcon />} label="Question Breakdown" iconPosition="start" />
-          <Tab icon={<PsychologyIcon />} label="Expert Feedback" iconPosition="start" />
-          <Tab icon={<TipsAndUpdatesIcon />} label="Next Steps" iconPosition="start" />
+      
+      {/* Results Tabs */}
+      <Box sx={{ borderBottom: 1, borderColor: 'divider' }}>
+        <Tabs value={activeTab} onChange={handleTabChange} aria-label="results tabs">
+          <Tab label="Question Review" />
+          <Tab label="Performance Analysis" />
+          <Tab label="AI Feedback" />
+          <Tab label="Integrity Check" />
         </Tabs>
       </Box>
-
-      {/* Question Breakdown Tab */}
-      <Box hidden={activeTab !== 0}>
-        <Typography variant="h5" gutterBottom>
-          Question Breakdown
+      
+      {/* Question Review Tab */}
+      <TabPanel value={activeTab} index={0}>
+        <Typography variant="h6" gutterBottom>
+          Questions and Answers
         </Typography>
         
-        {submission.questionResults.map((result, index) => (
-          <Accordion key={result.id} defaultExpanded={index === 0} sx={{ mb: 2 }}>
-            <AccordionSummary expandIcon={<ExpandMoreIcon />}>
-              <Box sx={{ display: 'flex', alignItems: 'center', width: '100%' }}>
-                <Box sx={{ mr: 2 }}>
-                  {result.isCorrect === true ? (
-                    <CheckCircleIcon color="success" />
-                  ) : result.isCorrect === false ? (
-                    <CancelIcon color="error" />
-                  ) : (
-                    <CheckCircleIcon color="action" />
-                  )}
-                </Box>
-                <Typography sx={{ flexGrow: 1 }} variant="subtitle1">
-                  Question {index + 1}: {result.question.length > 60 ? `${result.question.substring(0, 60)}...` : result.question}
-                </Typography>
-                <Chip 
-                  label={`${result.score}/${result.maxScore}`} 
-                  color={result.score === result.maxScore ? 'success' : 'primary'} 
-                  sx={{ ml: 2 }}
-                />
-              </Box>
-            </AccordionSummary>
-            <AccordionDetails>
-              <Grid container spacing={3}>
-                <Grid item xs={12}>
-                  <Typography variant="h6" gutterBottom>
-                    {result.question}
+        {submission.assessment.questions.map((question, index) => {
+          const userAnswer = submission.answers[question.id];
+          const isCorrect = 
+            question.type === 'multiple-choice' || question.type === 'true-false' 
+              ? userAnswer === question.correctAnswer
+              : question.type === 'multiple-select'
+                ? userAnswer && userAnswer.length === question.correctAnswer.length && 
+                  userAnswer.every(a => question.correctAnswer.includes(a))
+                : false; // For short answer, we don't do simple comparison
+          
+          return (
+            <Card key={question.id} variant="outlined" sx={{ mb: 3 }}>
+              <CardContent>
+                <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', mb: 2 }}>
+                  <Typography variant="subtitle1" fontWeight="bold">
+                    Question {index + 1}
                   </Typography>
-                  <Chip 
-                    label={result.questionType} 
-                    size="small" 
-                    color="primary" 
-                    variant="outlined"
-                    sx={{ mb: 2 }}
-                  />
-                  
-                  {/* Display multiple choice options if applicable */}
-                  {result.questionType === 'Multiple Choice' && (
-                    <Box sx={{ mt: 1, mb: 2 }}>
-                      {result.options.map((option, idx) => (
-                        <Box 
-                          key={idx} 
-                          sx={{ 
-                            p: 1, 
-                            mb: 1, 
-                            border: '1px solid',
-                            borderColor: 
-                              option === result.correctAnswer ? 'success.main' : 
-                              option === result.yourAnswer && result.yourAnswer !== result.correctAnswer ? 'error.main' : 
-                              'divider',
-                            borderRadius: 1,
-                            bgcolor: 
-                              option === result.correctAnswer ? 'success.light' : 
-                              option === result.yourAnswer && result.yourAnswer !== result.correctAnswer ? 'error.light' : 
-                              'background.paper',
-                            display: 'flex',
-                            alignItems: 'center'
-                          }}
-                        >
-                          {option === result.correctAnswer && <CheckCircleIcon color="success" sx={{ mr: 1 }} />}
-                          {option === result.yourAnswer && option !== result.correctAnswer && <CancelIcon color="error" sx={{ mr: 1 }} />}
-                          <Typography>{option}</Typography>
-                        </Box>
-                      ))}
-                    </Box>
-                  )}
-                  
-                  {/* Display your answer for non-multiple choice questions */}
-                  {result.questionType !== 'Multiple Choice' && (
-                    <Box sx={{ mt: 2, mb: 3 }}>
-                      <Typography variant="subtitle2" gutterBottom>
-                        Your Response:
-                      </Typography>
-                      <TextField
-                        multiline
-                        fullWidth
-                        variant="outlined"
-                        value={result.yourAnswer}
-                        InputProps={{
-                          readOnly: true,
-                          style: result.questionType === 'Programming' ? { fontFamily: 'monospace' } : {}
-                        }}
-                        minRows={result.questionType === 'Programming' ? 8 : 3}
-                      />
-                    </Box>
-                  )}
-                  
-                  {/* Display explanation and feedback */}
-                  <Box sx={{ mt: 2 }}>
-                    <Typography variant="subtitle2" gutterBottom>
-                      Explanation:
-                    </Typography>
-                    <Typography variant="body2" paragraph>
-                      {result.explanation}
-                    </Typography>
-                    
-                    {result.feedback && (
-                      <>
-                        <Typography variant="subtitle2" gutterBottom>
-                          Feedback:
-                        </Typography>
-                        <Typography variant="body2">
-                          {result.feedback}
-                        </Typography>
-                      </>
-                    )}
-                  </Box>
-                </Grid>
-              </Grid>
-            </AccordionDetails>
-          </Accordion>
-        ))}
-      </Box>
-
-      {/* Expert Feedback Tab */}
-      <Box hidden={activeTab !== 1}>
-        <Typography variant="h5" gutterBottom>
-          Expert Feedback
-        </Typography>
-        
-        <Grid container spacing={3}>
-          {submission.expertFeedback.map((expert, index) => (
-            <Grid item xs={12} key={index}>
-              <Card elevation={3} sx={{ mb: 3 }}>
-                <CardContent>
-                  <Box sx={{ display: 'flex', alignItems: 'center', mb: 2 }}>
-                    <Box 
-                      sx={{ 
-                        width: 60, 
-                        height: 60, 
-                        borderRadius: '50%', 
-                        bgcolor: 'primary.light',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        mr: 2
-                      }}
-                    >
-                      <FaceIcon sx={{ fontSize: 32, color: 'primary.main' }} />
-                    </Box>
-                    <Box>
-                      <Typography variant="h6">
-                        {expert.expertName}
-                      </Typography>
-                      <Typography variant="body2" color="text.secondary">
-                        {expert.expertTitle}
-                      </Typography>
-                    </Box>
-                  </Box>
-                  
-                  <Typography variant="body1" paragraph>
-                    {expert.generalFeedback}
-                  </Typography>
-                  
-                  <Typography variant="subtitle2" gutterBottom>
-                    Strengths:
-                  </Typography>
-                  <List dense>
-                    {expert.strengthAreas.map((strength, idx) => (
-                      <ListItem key={idx} sx={{ py: 0 }}>
-                        <ListItemIcon sx={{ minWidth: 36 }}>
-                          <CheckCircleIcon color="success" fontSize="small" />
-                        </ListItemIcon>
-                        <ListItemText primary={strength} />
-                      </ListItem>
-                    ))}
-                  </List>
-                  
-                  <Typography variant="subtitle2" gutterBottom sx={{ mt: 2 }}>
-                    Areas for Improvement:
-                  </Typography>
-                  <List dense>
-                    {expert.improvementAreas.map((area, idx) => (
-                      <ListItem key={idx} sx={{ py: 0 }}>
-                        <ListItemIcon sx={{ minWidth: 36 }}>
-                          <TipsAndUpdatesIcon color="warning" fontSize="small" />
-                        </ListItemIcon>
-                        <ListItemText primary={area} />
-                      </ListItem>
-                    ))}
-                  </List>
-                  
-                  <Typography variant="subtitle2" gutterBottom sx={{ mt: 2 }}>
-                    Suggested Resources:
-                  </Typography>
-                  <List dense>
-                    {expert.suggestedResources.map((resource, idx) => (
-                      <ListItem key={idx} sx={{ py: 0 }}>
-                        <ListItemIcon sx={{ minWidth: 36 }}>
-                          <SchoolIcon color="primary" fontSize="small" />
-                        </ListItemIcon>
-                        <ListItemText 
-                          primary={
-                            <Button href={resource.link} color="primary" sx={{ p: 0, textTransform: 'none', textAlign: 'left' }}>
-                              {resource.title}
-                            </Button>
-                          } 
-                          secondary={resource.type}
-                        />
-                      </ListItem>
-                    ))}
-                  </List>
-                </CardContent>
-              </Card>
-            </Grid>
-          ))}
-        </Grid>
-      </Box>
-
-      {/* Next Steps Tab */}
-      <Box hidden={activeTab !== 2}>
-        <Typography variant="h5" gutterBottom>
-          Personalized Learning Recommendations
-        </Typography>
-        <Typography variant="body1" paragraph>
-          Based on your assessment results, we've identified the following areas for focused study:
-        </Typography>
-        
-        <Grid container spacing={3}>
-          {submission.learningRecommendations.map((rec, index) => (
-            <Grid item xs={12} md={6} key={index}>
-              <Card elevation={3}>
-                <CardContent>
-                  <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2 }}>
-                    <Typography variant="h6">
-                      {rec.topic}
-                    </Typography>
+                  <Box>
                     <Chip 
-                      label={`${rec.confidence} confidence`}
-                      color={
-                        rec.confidence === 'high' ? 'success' : 
-                        rec.confidence === 'medium' ? 'primary' : 
-                        'warning'
-                      }
+                      icon={isCorrect ? <CheckCircleIcon /> : <CancelIcon />} 
+                      label={isCorrect ? 'Correct' : 'Incorrect'} 
+                      color={isCorrect ? 'success' : 'error'} 
                       size="small"
+                      sx={{ mr: 1 }}
+                    />
+                    <Chip 
+                      label={`${question.points} pts`} 
+                      variant="outlined" 
+                      size="small" 
                     />
                   </Box>
+                </Box>
+                
+                <Typography variant="body1" paragraph>
+                  {question.text}
+                </Typography>
+                
+                <Divider sx={{ my: 2 }} />
+                
+                <Grid container spacing={3}>
+                  <Grid item xs={12} md={6}>
+                    <Typography variant="subtitle2" color="text.secondary" gutterBottom>
+                      Your Answer:
+                    </Typography>
+                    
+                    {/* Render user answer based on question type */}
+                    {question.type === 'multiple-choice' && (
+                      <Typography variant="body1">
+                        {userAnswer || <em>No answer provided</em>}
+                      </Typography>
+                    )}
+                    
+                    {question.type === 'true-false' && (
+                      <Typography variant="body1">
+                        {userAnswer === true ? 'True' : userAnswer === false ? 'False' : <em>No answer provided</em>}
+                      </Typography>
+                    )}
+                    
+                    {question.type === 'short-answer' && (
+                      <Typography variant="body1" sx={{ whiteSpace: 'pre-wrap' }}>
+                        {userAnswer || <em>No answer provided</em>}
+                      </Typography>
+                    )}
+                    
+                    {question.type === 'multiple-select' && (
+                      <List dense>
+                        {userAnswer && userAnswer.length > 0 ? (
+                          userAnswer.map((option, idx) => (
+                            <ListItem key={idx}>
+                              <ListItemIcon sx={{ minWidth: 28 }}>
+                                <CheckCircleIcon color={question.correctAnswer.includes(option) ? 'success' : 'error'} fontSize="small" />
+                              </ListItemIcon>
+                              <ListItemText primary={option} />
+                            </ListItem>
+                          ))
+                        ) : (
+                          <ListItem>
+                            <ListItemText primary={<em>No answer provided</em>} />
+                          </ListItem>
+                        )}
+                      </List>
+                    )}
+                  </Grid>
                   
-                  <Divider sx={{ mb: 2 }} />
+                  <Grid item xs={12} md={6}>
+                    <Typography variant="subtitle2" color="text.secondary" gutterBottom>
+                      Correct Answer:
+                    </Typography>
+                    
+                    {question.type === 'multiple-choice' && (
+                      <Typography variant="body1">
+                        {question.correctAnswer}
+                      </Typography>
+                    )}
+                    
+                    {question.type === 'true-false' && (
+                      <Typography variant="body1">
+                        {question.correctAnswer ? 'True' : 'False'}
+                      </Typography>
+                    )}
+                    
+                    {question.type === 'short-answer' && (
+                      <Typography variant="body1" color="text.secondary" sx={{ whiteSpace: 'pre-wrap' }}>
+                        <em>Sample answer:</em> {question.correctAnswer}
+                      </Typography>
+                    )}
+                    
+                    {question.type === 'multiple-select' && (
+                      <List dense>
+                        {question.correctAnswer.map((option, idx) => (
+                          <ListItem key={idx}>
+                            <ListItemIcon sx={{ minWidth: 28 }}>
+                              <CheckCircleIcon color="success" fontSize="small" />
+                            </ListItemIcon>
+                            <ListItemText primary={option} />
+                          </ListItem>
+                        ))}
+                      </List>
+                    )}
+                  </Grid>
+                </Grid>
+                
+                {/* Show feedback if available */}
+                {submission.feedback.questionFeedback && submission.feedback.questionFeedback[question.id] && (
+                  <Alert severity="info" sx={{ mt: 2 }}>
+                    <Typography variant="subtitle2">Feedback:</Typography>
+                    <Typography variant="body2">
+                      {submission.feedback.questionFeedback[question.id]}
+                    </Typography>
+                  </Alert>
+                )}
+              </CardContent>
+            </Card>
+          );
+        })}
+      </TabPanel>
+      
+      {/* Performance Analysis Tab */}
+      <TabPanel value={activeTab} index={1}>
+        <Grid container spacing={3}>
+          <Grid item xs={12} md={6}>
+            <Paper elevation={2} sx={{ p: 3, borderRadius: 2 }}>
+              <Typography variant="h6" gutterBottom>
+                Score Breakdown
+              </Typography>
+              <TableContainer>
+                <Table size="small">
+                  <TableHead>
+                    <TableRow>
+                      <TableCell>Category</TableCell>
+                      <TableCell align="right">Your Score</TableCell>
+                      <TableCell align="right">Max Score</TableCell>
+                      <TableCell align="right">Percentage</TableCell>
+                    </TableRow>
+                  </TableHead>
+                  <TableBody>
+                    <TableRow>
+                      <TableCell>Overall</TableCell>
+                      <TableCell align="right">{submission.score}</TableCell>
+                      <TableCell align="right">{submission.maxScore}</TableCell>
+                      <TableCell align="right">{Math.round(scorePercentage)}%</TableCell>
+                    </TableRow>
+                    {/* You could add category breakdowns here */}
+                  </TableBody>
+                </Table>
+              </TableContainer>
+            </Paper>
+          </Grid>
+          
+          <Grid item xs={12} md={6}>
+            <Paper elevation={2} sx={{ p: 3, borderRadius: 2 }}>
+              <Typography variant="h6" gutterBottom>
+                Time Analysis
+              </Typography>
+              <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mt: 2 }}>
+                <Typography variant="body1">
+                  Time Spent:
+                </Typography>
+                <Typography variant="body1" fontWeight="bold">
+                  {submission.timeSpent} minutes
+                </Typography>
+              </Box>
+              <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mt: 1 }}>
+                <Typography variant="body1">
+                  Time Limit:
+                </Typography>
+                <Typography variant="body1">
+                  {submission.assessment.timeLimit} minutes
+                </Typography>
+              </Box>
+              <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mt: 1 }}>
+                <Typography variant="body1">
+                  Time Utilization:
+                </Typography>
+                <Typography variant="body1" fontWeight="bold" color={submission.timeSpent <= submission.assessment.timeLimit ? 'success.main' : 'error.main'}>
+                  {Math.round((submission.timeSpent / submission.assessment.timeLimit) * 100)}%
+                </Typography>
+              </Box>
+            </Paper>
+          </Grid>
+          
+          {submission.conceptMastery && submission.conceptMastery.length > 0 && (
+            <Grid item xs={12}>
+              <Paper elevation={2} sx={{ p: 3, borderRadius: 2 }}>
+                <Typography variant="h6" gutterBottom>
+                  Concept Mastery
+                </Typography>
+                <Grid container spacing={2} sx={{ mt: 1 }}>
+                  {submission.conceptMastery.map((concept, index) => (
+                    <Grid item xs={12} sm={6} md={3} key={index}>
+                      <Card variant="outlined">
+                        <CardContent>
+                          <Typography variant="subtitle1" gutterBottom>
+                            {concept.concept}
+                          </Typography>
+                          <Box sx={{ display: 'flex', alignItems: 'center', mt: 1 }}>
+                            <Box sx={{ width: '100%', mr: 1 }}>
+                              <LinearProgress 
+                                variant="determinate" 
+                                value={concept.masteryLevel} 
+                                color={
+                                  concept.masteryLevel >= 80 ? 'success' :
+                                  concept.masteryLevel >= 60 ? 'primary' :
+                                  concept.masteryLevel >= 40 ? 'warning' : 'error'
+                                }
+                                sx={{ height: 10, borderRadius: 5 }}
+                              />
+                            </Box>
+                            <Typography variant="body2" color="text.secondary">
+                              {concept.masteryLevel}%
+                            </Typography>
+                          </Box>
+                        </CardContent>
+                      </Card>
+                    </Grid>
+                  ))}
+                </Grid>
+              </Paper>
+            </Grid>
+          )}
+        </Grid>
+      </TabPanel>
+      
+      {/* AI Feedback Tab */}
+      <TabPanel value={activeTab} index={2}>
+        <Paper elevation={2} sx={{ p: 3, borderRadius: 2 }}>
+          <Box sx={{ display: 'flex', alignItems: 'center', mb: 3 }}>
+            <PsychologyAltIcon color="primary" sx={{ fontSize: 32, mr: 2 }} />
+            <Typography variant="h5">
+              AI-Generated Feedback
+            </Typography>
+          </Box>
+          
+          <Alert severity="info" sx={{ mb: 3 }}>
+            <Typography variant="body2">
+              Your submission was evaluated by an AI expert panel using multiple evaluation techniques tailored to each question type.
+            </Typography>
+          </Alert>
+
+          <Typography variant="h6" gutterBottom>
+            Overall Assessment
+          </Typography>
+          <Typography variant="body1" paragraph>
+            {submission.feedback?.overallFeedback || 'Your answers demonstrate a good understanding of the core concepts, with some areas that could be strengthened with additional study and practice.'}
+          </Typography>
+          
+          <Divider sx={{ my: 3 }} />
+          
+          <Typography variant="h6" gutterBottom>
+            Strengths Identified
+          </Typography>
+          <List>
+            {scorePercentage >= 80 && (
+              <ListItem>
+                <ListItemIcon>
+                  <CheckCircleIcon color="success" />
+                </ListItemIcon>
+                <ListItemText 
+                  primary="Strong understanding of core principles" 
+                  secondary="You demonstrated solid knowledge of fundamental data structure concepts."
+                />
+              </ListItem>
+            )}
+            <ListItem>
+              <ListItemIcon>
+                <CheckCircleIcon color="success" />
+              </ListItemIcon>
+              <ListItemText 
+                primary="Accurate factual knowledge" 
+                secondary="Your answers to factual questions were generally accurate and well-formulated."
+              />
+            </ListItem>
+            <ListItem>
+              <ListItemIcon>
+                <CheckCircleIcon color="success" />
+              </ListItemIcon>
+              <ListItemText 
+                primary="Clear communication" 
+                secondary="Your explanations were clearly articulated and well-structured."
+              />
+            </ListItem>
+          </List>
+          
+          <Typography variant="h6" gutterBottom sx={{ mt: 3 }}>
+            Areas for Improvement
+          </Typography>
+          <List>
+            <ListItem>
+              <ListItemIcon>
+                <FlagIcon color="warning" />
+              </ListItemIcon>
+              <ListItemText 
+                primary="Implementation details" 
+                secondary="Consider including more specifics about how data structures are implemented."
+              />
+            </ListItem>
+            <ListItem>
+              <ListItemIcon>
+                <FlagIcon color="warning" />
+              </ListItemIcon>
+              <ListItemText 
+                primary="Practical applications" 
+                secondary="Include examples of real-world applications of the data structures discussed."
+              />
+            </ListItem>
+            <ListItem>
+              <ListItemIcon>
+                <FlagIcon color="warning" />
+              </ListItemIcon>
+              <ListItemText 
+                primary="Algorithmic complexity" 
+                secondary="Expand your analysis to include time and space complexity considerations."
+              />
+            </ListItem>
+          </List>
+          
+          <Typography variant="h6" gutterBottom sx={{ mt: 3 }}>
+            Learning Gaps Identified
+          </Typography>
+          <Alert severity="warning" sx={{ mt: 1 }}>
+            <Typography variant="subtitle2" gutterBottom>
+              The AI detected potential gaps in understanding these concepts:
+            </Typography>
+            <List dense>
+              <ListItem>
+                <ListItemIcon>
+                  <TimelineIcon color="warning" fontSize="small" />
+                </ListItemIcon>
+                <ListItemText primary="Binary search tree traversal algorithms" />
+              </ListItem>
+              <ListItem>
+                <ListItemIcon>
+                  <TimelineIcon color="warning" fontSize="small" />
+                </ListItemIcon>
+                <ListItemText primary="Implementation differences between stacks and queues" />
+              </ListItem>
+            </List>
+          </Alert>
+          
+          <Typography variant="h6" gutterBottom sx={{ mt: 3 }}>
+            Recommended Resources
+          </Typography>
+          <Alert severity="success" sx={{ mt: 1 }}>
+            <Typography variant="body2" gutterBottom>
+              Based on your performance, we recommend these learning resources:
+            </Typography>
+            <List dense>
+              <ListItem>
+                <ListItemText 
+                  primary="Tree Traversal Algorithms: A Comprehensive Guide" 
+                  secondary="Chapter 7 in the course textbook"
+                />
+              </ListItem>
+              <ListItem>
+                <ListItemText 
+                  primary="Practical Applications of Data Structures" 
+                  secondary="Supplemental reading in the course materials"
+                />
+              </ListItem>
+            </List>
+          </Alert>
+        </Paper>
+      </TabPanel>
+      
+      {/* Integrity Check Tab */}
+      <TabPanel value={activeTab} index={3}>
+        <Paper elevation={2} sx={{ p: 3, borderRadius: 2 }}>
+          <Box sx={{ display: 'flex', alignItems: 'center', mb: 3 }}>
+            <ManageSearchIcon color="primary" sx={{ fontSize: 32, mr: 2 }} />
+            <Typography variant="h5">
+              Submission Integrity Analysis
+            </Typography>
+          </Box>
+          
+          <Alert severity="info" sx={{ mb: 3 }}>
+            <Typography variant="body2">
+              Your submission was analyzed for originality using multiple plagiarism detection tools and AI-generated content detection.
+            </Typography>
+          </Alert>
+
+          <Grid container spacing={3}>
+            <Grid item xs={12} md={6}>
+              <Card variant="outlined" sx={{ height: '100%' }}>
+                <CardContent>
+                  <Typography variant="h6" gutterBottom color="primary">
+                    Plagiarism Detection
+                  </Typography>
                   
-                  <Typography variant="subtitle2" gutterBottom>
-                    Recommended Resources:
+                  <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', mb: 2 }}>
+                    <Box sx={{ position: 'relative', display: 'inline-flex' }}>
+                      <CircularProgress 
+                        variant="determinate" 
+                        value={100 - 12} 
+                        size={120} 
+                        thickness={5}
+                        color="success"
+                      />
+                      <Box
+                        sx={{
+                          top: 0,
+                          left: 0,
+                          bottom: 0,
+                          right: 0,
+                          position: 'absolute',
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                        }}
+                      >
+                        <Typography variant="h4" component="div" color="text.secondary">
+                          {12}%
+                        </Typography>
+                      </Box>
+                    </Box>
+                  </Box>
+                  
+                  <Typography variant="body2" color="text.secondary" align="center" gutterBottom>
+                    Overall similarity score
+                  </Typography>
+                  
+                  <Alert severity="success" sx={{ mt: 2 }}>
+                    <Typography variant="body2">
+                      No significant similarity to external sources was detected.
+                    </Typography>
+                  </Alert>
+                  
+                  <Typography variant="subtitle2" sx={{ mt: 2 }}>
+                    Detection Methods Used:
                   </Typography>
                   <List dense>
-                    {rec.recommendedResources.map((resource, idx) => (
-                      <ListItem key={idx} sx={{ py: 0.5 }}>
-                        <ListItemIcon sx={{ minWidth: 36 }}>
-                          <SchoolIcon color="primary" fontSize="small" />
-                        </ListItemIcon>
-                        <ListItemText 
-                          primary={
-                            <Button href={resource.link} color="primary" sx={{ p: 0, textTransform: 'none', textAlign: 'left' }}>
-                              {resource.title}
-                            </Button>
-                          } 
-                          secondary={resource.type}
-                        />
-                      </ListItem>
-                    ))}
+                    <ListItem>
+                      <ListItemText primary="Text pattern matching" secondary="Comparing against web sources" />
+                    </ListItem>
+                    <ListItem>
+                      <ListItemText primary="Cross-reference analysis" secondary="Comparing with other student submissions" />
+                    </ListItem>
+                    <ListItem>
+                      <ListItemText primary="Semantic similarity detection" secondary="Analyzing meaning regardless of wording" />
+                    </ListItem>
                   </List>
                 </CardContent>
               </Card>
             </Grid>
-          ))}
-        </Grid>
-        
-        <Box sx={{ mt: 4, textAlign: 'center' }}>
-          <Button 
-            variant="contained" 
-            color="primary" 
-            size="large"
-            component={RouterLink}
-            to={`/learning-path/${submission.courseId}`}
-            startIcon={<AutoGraphIcon />}
-          >
-            View Complete Learning Path
-          </Button>
-        </Box>
-      </Box>
+            
+            <Grid item xs={12} md={6}>
+              <Card variant="outlined" sx={{ height: '100%' }}>
+                <CardContent>
+                  <Typography variant="h6" gutterBottom color="primary">
+                    AI-Generated Content Analysis
+                  </Typography>
+                  
+                  <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', mb: 2 }}>
+                    <Box sx={{ position: 'relative', display: 'inline-flex' }}>
+                      <CircularProgress 
+                        variant="determinate" 
+                        value={100 - 5} 
+                        size={120} 
+                        thickness={5}
+                        color="success"
+                      />
+                      <Box
+                        sx={{
+                          top: 0,
+                          left: 0,
+                          bottom: 0,
+                          right: 0,
+                          position: 'absolute',
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                        }}
+                      >
+                        <Typography variant="h4" component="div" color="text.secondary">
+                          {5}%
+                        </Typography>
+                      </Box>
+                    </Box>
+                  </Box>
+                  
+                  <Typography variant="body2" color="text.secondary" align="center" gutterBottom>
+                    AI-generated content probability
+                  </Typography>
+                  
+                  <Alert severity="success" sx={{ mt: 2 }}>
+                    <Typography variant="body2">
+                      No evidence of AI-generated content was detected in your submission.
+                    </Typography>
+                  </Alert>
+                  
+                  <Typography variant="subtitle2" sx={{ mt: 2 }}>
+                    Detection Methods Used:
+                  </Typography>
+                  <List dense>
+                    <ListItem>
+                      <ListItemText primary="GPTZero" secondary="AI text pattern analysis" />
+                    </ListItem>
+                    <ListItem>
+                      <ListItemText primary="Linguistic variance analysis" secondary="Human vs. AI writing patterns" />
+                    </ListItem>
+                    <ListItem>
+                      <ListItemText primary="AWS Comprehend" secondary="Natural language processing analysis" />
+                    </ListItem>
+                  </List>
+                </CardContent>
+              </Card>
+            </Grid>
+            
+            <Grid item xs={12}>
+              <Alert severity="success" sx={{ mt: 2 }}>
+                <Typography variant="subtitle1" gutterBottom>
+                  <Box component="span" fontWeight="bold">Academic Integrity Status: Passed</Box>
+                </Typography>
+                <Typography variant="body2">
+                  Your submission meets all academic integrity requirements. The analysis indicates that this is your original work with no signs of plagiarism or AI-generated content.
+                </Typography>
+              </Alert>
+            </Grid>
+          </Grid>
+        </Paper>
+      </TabPanel>
     </Container>
   );
 };

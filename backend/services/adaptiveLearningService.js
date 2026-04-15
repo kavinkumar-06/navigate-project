@@ -6,7 +6,7 @@ require('dotenv').config();
 
 // Configure Gemini API
 const gemini = axios.create({
-  baseURL: 'https://generativelanguage.googleapis.com/v1beta/models',
+  baseURL: 'https://generativelanguage.googleapis.com/v1/models',
   headers: {
     'Content-Type': 'application/json'
   },

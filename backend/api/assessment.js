@@ -8,6 +8,7 @@ const crypto = require('crypto');
 // Import services
 const syllabusAnalyzerService = require('../services/syllabusAnalyzerService');
 const plagiarismService = require('../services/plagiarismService');
+const Assessment = require('../models/Assessment');
 const authMiddleware = require('../middlewares/auth');
 
 // Configure multer for file uploads
@@ -381,6 +382,406 @@ router.get('/templates/:courseId', authMiddleware, async (req, res) => {
     res.status(500).json({
       success: false,
       message: `Error fetching templates: ${error.message}`
+    });
+  }
+});
+
+// @route   POST /api/assessment/save
+// @desc    Save assessment to database and optionally assign to students
+// @access  Private (Instructor only)
+router.post('/save', authMiddleware, async (req, res) => {
+  try {
+    const {
+      title,
+      description,
+      courseId,
+      questions,
+      timeLimit,
+      totalPoints,
+      assignToAllStudents,
+      assignedStudents,
+      syllabusTitle,
+      visibility,
+      dueDate,
+      randomizeQuestions
+    } = req.body;
+
+    // Check if user is an instructor
+    if (req.user.role !== 'instructor') {
+      return res.status(403).json({
+        success: false,
+        message: 'Only instructors can save assessments'
+      });
+    }
+
+    if (!title || !courseId || !questions || !Array.isArray(questions)) {
+      return res.status(400).json({
+        success: false,
+        message: 'Missing required assessment information'
+      });
+    }
+
+    // Create new assessment in database
+    const newAssessment = new Assessment({
+      title,
+      description,
+      courseId,
+      syllabusTitle: syllabusTitle || '',
+      timeLimit: timeLimit || 60,
+      questions: questions.map(q => ({
+        text: q.text,
+        type: q.type,
+        options: q.options || [],
+        correctAnswer: q.correctAnswer,
+        points: q.points || 1,
+        explanation: q.explanation || ''
+      })),
+      dueDate,
+      createdBy: req.user.id,
+      randomizeQuestions: randomizeQuestions || false,
+      isAssignedToAllStudents: assignToAllStudents || false,
+      assignedStudents: assignedStudents || [],
+      isPublished: true, // Mark as published when saved
+      visibility: visibility || {
+        instructorCanSeeAnswers: true,
+        studentsCanSeeAnswers: false,
+        studentsCanSeeSyllabusTitle: false
+      }
+    });
+
+    // Save to database
+    const savedAssessment = await newAssessment.save();
+
+    console.log(`Assessment saved: "${title}" (ID: ${savedAssessment._id}) with ${questions.length} questions`);
+
+    res.status(200).json({
+      success: true,
+      message: `Assessment saved successfully. ${assignToAllStudents ? 'Assessment assigned to all students in the course' : 'Assessment saved as draft'}`,
+      assessmentId: savedAssessment._id,
+      assessment: {
+        id: savedAssessment._id,
+        title: savedAssessment.title,
+        description: savedAssessment.description,
+        courseId: savedAssessment.courseId,
+        timeLimit: savedAssessment.timeLimit,
+        totalPoints: savedAssessment.totalPoints,
+        dueDate: savedAssessment.dueDate,
+        createdAt: savedAssessment.createdAt,
+        isAssignedToAllStudents: savedAssessment.isAssignedToAllStudents,
+        assignedStudents: savedAssessment.assignedStudents
+      }
+    });
+  } catch (error) {
+    console.error('Error saving assessment:', error);
+    res.status(500).json({
+      success: false,
+      message: `Error saving assessment: ${error.message}`
+    });
+  }
+});
+
+// @route   GET /api/assessment/student/:assessmentId
+// @desc    Get assessment for student (filtered to hide instructor-only content)
+// @access  Private (Student only)
+router.get('/student/:assessmentId', authMiddleware, async (req, res) => {
+  try {
+    const { assessmentId } = req.params;
+    
+    // In a real implementation, you would fetch from database
+    // For now, we'll use a mock assessment
+      // Create a filtered version that only shows what students should see
+    // based on the visibility settings
+    const assessment = {
+      id: assessmentId,
+      title: 'Java Data Structures Assessment',
+      description: 'Test your knowledge on Java data structures implementation and concepts',
+      courseId: '1',
+      courseName: 'Data Structures and Algorithms in Java',
+      timeLimit: 60,
+      totalPoints: 100,
+      dueDate: '2025-12-10',
+      // Filter out answers and other instructor-only information
+      questions: [
+        {
+          id: '1',
+          text: 'Which Java collection interface is implemented by ArrayList and LinkedList?',
+          type: 'multiple-choice',
+          options: ['Set', 'List', 'Queue', 'Map'],
+          points: 5
+          // Note: correctAnswer is omitted for students (correct answer is "List")
+        },
+        {
+          id: '2',
+          text: 'In Java, which data structure would be most appropriate for implementing a FIFO (First In First Out) queue?',
+          type: 'multiple-choice',
+          options: ['java.util.Stack', 'java.util.LinkedList', 'java.util.TreeSet', 'java.util.HashMap'],
+          points: 5
+          // Correct answer: java.util.LinkedList
+        },
+        {
+          id: '3',
+          text: 'What is the time complexity of the add() operation in a Java ArrayList when the internal array does not need resizing?',
+          type: 'multiple-choice',
+          options: ['O(1)', 'O(log n)', 'O(n)', 'O(n²)'],
+          points: 5
+          // Correct answer: O(1)
+        },
+        {
+          id: '4',
+          text: 'Which of the following Java collections guarantees that its elements are sorted in ascending order?',
+          type: 'multiple-choice',
+          options: ['ArrayList', 'LinkedList', 'TreeSet', 'HashSet'],
+          points: 5
+          // Correct answer: TreeSet
+        },
+        {
+          id: '5',
+          text: 'In Java, which interface would you use to implement a data structure that does not allow duplicate elements?',
+          type: 'multiple-choice',
+          options: ['List', 'Set', 'Queue', 'Deque'],
+          points: 5
+          // Correct answer: Set
+        },
+        {
+          id: '6',
+          text: 'What is the primary difference between HashMap and TreeMap in Java?',
+          type: 'multiple-choice',
+          options: [
+            'HashMap allows null keys, TreeMap does not',
+            'TreeMap maintains insertion order, HashMap does not',
+            'TreeMap maintains sorted key order, HashMap does not',
+            'HashMap is synchronized, TreeMap is not'
+          ],
+          points: 5
+          // Correct answer: TreeMap maintains sorted key order, HashMap does not
+        },
+        {
+          id: '7',
+          text: 'What is the time complexity for searching an element in a balanced binary search tree in Java?',
+          type: 'multiple-choice',
+          options: ['O(1)', 'O(log n)', 'O(n)', 'O(n log n)'],
+          points: 5
+          // Correct answer: O(log n)
+        },
+        {
+          id: '8',
+          text: 'Explain the concept of hashing in Java collections and how collision resolution is handled in HashMap.',
+          type: 'short-answer',
+          points: 15
+          // Sample answer would be about hash functions, buckets, and collision resolution techniques
+        },
+        {
+          id: '9',
+          text: 'Compare and contrast ArrayList and LinkedList in Java. Explain scenarios where one would be preferred over the other.',
+          type: 'short-answer',
+          points: 15
+          // Sample answer would discuss random access vs sequential access, insertion/deletion performance, etc.
+        },
+        {
+          id: '10',
+          text: 'Describe how you would implement a custom Priority Queue in Java. Include discussion of the underlying data structure and key methods.',
+          type: 'short-answer',
+          points: 15
+          // Sample answer would discuss heap implementation, offer(), poll() methods, etc.
+        },
+        {
+          id: '11',
+          text: 'Why are Java\'s collection classes designed using interfaces? What benefits does this design pattern provide?',
+          type: 'short-answer',
+          points: 20
+          // Sample answer would discuss abstraction, polymorphism, code reuse, etc.
+        }
+      ]
+    };
+    
+    res.status(200).json({
+      success: true,
+      assessment
+    });
+  } catch (error) {
+    console.error('Error retrieving assessment for student:', error);
+    res.status(500).json({
+      success: false,
+      message: `Error retrieving assessment: ${error.message}`
+    });
+  }
+});
+
+// @route   POST /api/assessment/submit
+// @desc    Submit a completed assessment
+// @access  Private (Student only)
+router.post('/submit', authMiddleware, async (req, res) => {
+  try {
+    const { 
+      assessmentId, 
+      answers, 
+      timeSpent 
+    } = req.body;
+    
+    if (!assessmentId || !answers || typeof answers !== 'object') {
+      return res.status(400).json({
+        success: false,
+        message: 'Missing required submission information'
+      });
+    }
+    
+    // In a real implementation, you would:
+    // 1. Validate the assessmentId exists and is available to the student
+    // 2. Calculate the score based on answers
+    // 3. Save the submission to the database
+    // 4. Update the student's progress
+    
+    // For now, simulate a successful submission
+    const submission = {
+      id: Math.random().toString(36).substring(2, 10),
+      assessmentId,
+      studentId: req.user.id,
+      answers,
+      timeSpent: timeSpent || 0,
+      score: 85, // This would be calculated
+      maxScore: 100,
+      submittedAt: new Date()
+    };
+    
+    res.status(200).json({
+      success: true,
+      message: 'Assessment submitted successfully',
+      submissionId: submission.id,
+      score: submission.score,
+      maxScore: submission.maxScore
+    });
+  } catch (error) {
+    console.error('Error submitting assessment:', error);
+    res.status(500).json({
+      success: false,
+      message: `Error submitting assessment: ${error.message}`
+    });
+  }
+});
+
+// @route   GET /api/assessment/results/:submissionId
+// @desc    Get assessment submission results
+// @access  Private (Owner student or instructor)
+router.get('/results/:submissionId', authMiddleware, async (req, res) => {
+  try {
+    const { submissionId } = req.params;
+    
+    // In a real implementation, you would fetch from database
+    // and apply appropriate visibility rules based on user role
+    
+    // Assume we found the submission
+    const submission = {
+      id: submissionId,
+      assessmentId: '1',
+      assessment: {
+        title: 'Java Data Structures Assessment',
+        courseId: '1',
+        courseName: 'Data Structures and Algorithms in Java'
+      },
+      studentId: '123',
+      studentName: 'Student Name',
+      score: 85,
+      maxScore: 100,
+      submittedAt: new Date().toISOString(),
+      timeSpent: 45,
+      answers: {
+        // Student answers here
+      },
+      questionResults: [
+        {
+          questionId: '1',
+          correct: true,
+          score: 5,
+          maxScore: 5,
+          feedback: 'Great job!'
+        },
+        // More question results...
+      ]
+    };
+    
+    // Check if user is authorized to view this submission
+    // (either the student who submitted it or an instructor of the course)
+    const isOwner = req.user.id === submission.studentId;
+    const isInstructor = req.user.role === 'instructor';
+    
+    if (!isOwner && !isInstructor) {
+      return res.status(403).json({
+        success: false,
+        message: 'You are not authorized to view this submission'
+      });
+    }
+    
+    // Apply visibility rules based on user role
+    let visibleSubmission = { ...submission };
+    
+    // If student, maybe hide certain information
+    if (!isInstructor) {
+      // In the real implementation, this would depend on assessment settings
+      // For example, maybe don't show correct answers immediately
+    }
+    
+    res.status(200).json({
+      success: true,
+      submission: visibleSubmission
+    });
+  } catch (error) {
+    console.error('Error retrieving submission results:', error);
+    res.status(500).json({
+      success: false,
+      message: `Error retrieving results: ${error.message}`
+    });
+  }
+});
+
+// @route   GET /api/assessment/course/:courseId/submissions
+// @desc    Get all submissions for a course
+// @access  Private (Instructor only)
+router.get('/course/:courseId/submissions', authMiddleware, async (req, res) => {
+  try {
+    const { courseId } = req.params;
+    
+    // Check if user is an instructor
+    if (req.user.role !== 'instructor') {
+      return res.status(403).json({
+        success: false,
+        message: 'Only instructors can view all course submissions'
+      });
+    }
+    
+    // In a real implementation, you would fetch from database
+    // For now, return mock data
+    const submissions = [
+      {
+        id: '1',
+        assessmentId: '1',
+        assessmentTitle: 'Midterm Exam',
+        studentId: '123',
+        studentName: 'John Doe',
+        score: 85,
+        maxScore: 100,
+        submittedAt: new Date().toISOString()
+      },
+      {
+        id: '2',
+        assessmentId: '1',
+        assessmentTitle: 'Midterm Exam',
+        studentId: '456',
+        studentName: 'Jane Smith',
+        score: 92,
+        maxScore: 100,
+        submittedAt: new Date().toISOString()
+      }
+    ];
+    
+    res.status(200).json({
+      success: true,
+      submissions
+    });
+  } catch (error) {
+    console.error('Error retrieving course submissions:', error);
+    res.status(500).json({
+      success: false,
+      message: `Error retrieving submissions: ${error.message}`
     });
   }
 });
