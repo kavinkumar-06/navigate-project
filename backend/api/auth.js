@@ -8,7 +8,7 @@ const User = require('../models/User'); // Import User model
 const refreshTokens = new Set();
 
 // Token configuration
-const ACCESS_TOKEN_EXPIRY = '15m'; // Short-lived access token
+const ACCESS_TOKEN_EXPIRY = '24h'; // Extended to 24 hours for usability
 const REFRESH_TOKEN_EXPIRY = '7d'; // Longer-lived refresh token
 const JWT_SECRET = process.env.JWT_SECRET || 'default_secret';
 const REFRESH_TOKEN_SECRET = process.env.REFRESH_TOKEN_SECRET || 'refresh_secret';

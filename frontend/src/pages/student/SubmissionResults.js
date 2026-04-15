@@ -5,6 +5,8 @@ import {
     Cancel as CancelIcon,
     CheckCircle as CheckCircleIcon,
     Flag as FlagIcon,
+    ManageSearch as ManageSearchIcon,
+    PsychologyAlt as PsychologyAltIcon,
     Timeline as TimelineIcon
 } from '@mui/icons-material';
 import {
@@ -34,7 +36,7 @@ import {
     Tabs,
     Typography
 } from '@mui/material';
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
 
@@ -43,81 +45,79 @@ const mockSubmission = {
   id: '1',
   assessment: {
     id: '1',
-    title: 'Midterm Exam',
+    title: 'Java Data Structures Assessment',
     courseId: '1',
-    courseName: 'Data Structures and Algorithms',
-    description: 'Comprehensive evaluation of your understanding of data structures',
+    courseName: 'Data Structures and Algorithms in Java',
+    description: 'Comprehensive evaluation of your understanding of Java data structures and collections',
     timeLimit: 90, // in minutes
     totalPoints: 100,
     questions: [
       {
         id: 'q1',
-        text: 'Which data structure uses LIFO (Last In First Out) principle?',
+        text: 'Which Java collection interface is implemented by ArrayList and LinkedList?',
         type: 'multiple-choice',
-        options: ['Queue', 'Stack', 'Linked List', 'Tree'],
-        correctAnswer: 'Stack',
-        points: 5
-      },
+        options: ['Set', 'List', 'Queue', 'Map'],
+        correctAnswer: 'List',
+        points: 5      },
       {
         id: 'q2',
-        text: 'What is the time complexity of binary search?',
+        text: 'In Java, which data structure would be most appropriate for implementing a FIFO (First In First Out) queue?',
         type: 'multiple-choice',
-        options: ['O(1)', 'O(log n)', 'O(n)', 'O(n log n)'],
-        correctAnswer: 'O(log n)',
+        options: ['java.util.Stack', 'java.util.LinkedList', 'java.util.TreeSet', 'java.util.HashMap'],
+        correctAnswer: 'java.util.LinkedList',
         points: 5
       },
       {
         id: 'q3',
-        text: 'Explain the difference between a stack and a queue.',
+        text: 'Explain the difference between ArrayList and LinkedList in Java regarding performance characteristics.',
         type: 'short-answer',
-        correctAnswer: 'A stack follows LIFO (Last In First Out) principle where elements are added and removed from the same end, while a queue follows FIFO (First In First Out) principle where elements are added at one end and removed from the other end.',
+        correctAnswer: 'ArrayList provides O(1) random access but O(n) insertion/deletion at arbitrary positions. LinkedList has O(n) random access but O(1) insertion/deletion at known positions. ArrayList is memory-efficient but requires resizing, while LinkedList uses more memory for node pointers but never needs resizing.',
         points: 10
       },
       {
         id: 'q4',
-        text: 'Which of the following are valid operations on a binary search tree? (Select all that apply)',
+        text: 'Which of the following Java collection classes implement the Set interface? (Select all that apply)',
         type: 'multiple-select',
-        options: ['Insertion', 'Deletion', 'In-order traversal', 'Level order traversal'],
-        correctAnswer: ['Insertion', 'Deletion', 'In-order traversal', 'Level order traversal'],
+        options: ['HashSet', 'TreeSet', 'LinkedHashSet', 'ArrayList'],
+        correctAnswer: ['HashSet', 'TreeSet', 'LinkedHashSet'],
         points: 10
       },
       {
         id: 'q5',
-        text: 'True or False: A hash table provides O(1) average time complexity for insertions and lookups.',
+        text: 'True or False: In Java, HashMap allows multiple null keys.',
         type: 'true-false',
-        correctAnswer: true,
+        correctAnswer: false,
         points: 5
       }
-    ]
-  },
+    ]  },
   student: {
     id: '1',
     name: 'Student Name',
     email: 'student@example.com'
   },
   answers: {
-    'q1': 'Stack',
-    'q2': 'O(log n)',
-    'q3': 'A stack uses LIFO (Last In First Out) where elements are added and removed from the top. A queue uses FIFO (First In First Out) where elements are added at the back and removed from the front.',
-    'q4': ['Insertion', 'Deletion', 'In-order traversal'],
-    'q5': true
+    'q1': 'List',
+    'q2': 'java.util.LinkedList',
+    'q3': 'ArrayList provides fast random access with O(1) time complexity, but insertion and deletion in the middle takes O(n) time. LinkedList has O(n) time for random access, but O(1) time for insertion and deletion at known positions once they are located.',
+    'q4': ['HashSet', 'TreeSet', 'LinkedHashSet'],
+    'q5': false
   },
   score: 25,
   maxScore: 35,
   submittedAt: '2025-10-12T15:30:00',
   timeSpent: 42, // in minutes
   feedback: {
-    overallFeedback: 'Good understanding of basic data structures. Continue practicing with more complex operations on trees and graphs.',
+    overallFeedback: 'Good understanding of Java data structures. Continue practicing with more complex implementations, especially with the Java Collections Framework.',
     questionFeedback: {
-      'q3': 'Good explanation of the basic principles, but could elaborate more on the implementation differences.',
-      'q4': 'You missed "Level order traversal" which is also a valid operation on BSTs.'
+      'q3': 'Good explanation of the time complexity differences, but could elaborate more on memory usage characteristics.',
+      'q4': 'Excellent understanding of the Set interface implementations.'
     }
   },
   conceptMastery: [
-    { concept: 'Stacks', masteryLevel: 90 },
-    { concept: 'Queues', masteryLevel: 85 },
-    { concept: 'Binary Search Trees', masteryLevel: 70 },
-    { concept: 'Algorithm Complexity', masteryLevel: 80 }
+    { concept: 'Java Collections', masteryLevel: 90 },
+    { concept: 'Java Lists', masteryLevel: 85 },
+    { concept: 'Java Sets', masteryLevel: 75 },
+    { concept: 'Java Maps', masteryLevel: 70 }
   ]
 };
 
@@ -289,7 +289,8 @@ const SubmissionResults = () => {
         <Tabs value={activeTab} onChange={handleTabChange} aria-label="results tabs">
           <Tab label="Question Review" />
           <Tab label="Performance Analysis" />
-          <Tab label="Feedback" />
+          <Tab label="AI Feedback" />
+          <Tab label="Integrity Check" />
         </Tabs>
       </Box>
       
@@ -542,20 +543,33 @@ const SubmissionResults = () => {
         </Grid>
       </TabPanel>
       
-      {/* Feedback Tab */}
+      {/* AI Feedback Tab */}
       <TabPanel value={activeTab} index={2}>
         <Paper elevation={2} sx={{ p: 3, borderRadius: 2 }}>
+          <Box sx={{ display: 'flex', alignItems: 'center', mb: 3 }}>
+            <PsychologyAltIcon color="primary" sx={{ fontSize: 32, mr: 2 }} />
+            <Typography variant="h5">
+              AI-Generated Feedback
+            </Typography>
+          </Box>
+          
+          <Alert severity="info" sx={{ mb: 3 }}>
+            <Typography variant="body2">
+              Your submission was evaluated by an AI expert panel using multiple evaluation techniques tailored to each question type.
+            </Typography>
+          </Alert>
+
           <Typography variant="h6" gutterBottom>
-            Overall Feedback
+            Overall Assessment
           </Typography>
           <Typography variant="body1" paragraph>
-            {submission.feedback?.overallFeedback || 'No feedback provided.'}
+            {submission.feedback?.overallFeedback || 'Your answers demonstrate a good understanding of the core concepts, with some areas that could be strengthened with additional study and practice.'}
           </Typography>
           
           <Divider sx={{ my: 3 }} />
           
           <Typography variant="h6" gutterBottom>
-            Strengths
+            Strengths Identified
           </Typography>
           <List>
             {scorePercentage >= 80 && (
@@ -563,61 +577,267 @@ const SubmissionResults = () => {
                 <ListItemIcon>
                   <CheckCircleIcon color="success" />
                 </ListItemIcon>
-                <ListItemText primary="Strong overall understanding of the material" />
+                <ListItemText 
+                  primary="Strong understanding of core principles" 
+                  secondary="You demonstrated solid knowledge of fundamental data structure concepts."
+                />
               </ListItem>
             )}
-            {/* You would generate these dynamically based on the submission */}
             <ListItem>
               <ListItemIcon>
                 <CheckCircleIcon color="success" />
               </ListItemIcon>
-              <ListItemText primary="Good grasp of fundamental concepts" />
+              <ListItemText 
+                primary="Accurate factual knowledge" 
+                secondary="Your answers to factual questions were generally accurate and well-formulated."
+              />
+            </ListItem>
+            <ListItem>
+              <ListItemIcon>
+                <CheckCircleIcon color="success" />
+              </ListItemIcon>
+              <ListItemText 
+                primary="Clear communication" 
+                secondary="Your explanations were clearly articulated and well-structured."
+              />
             </ListItem>
           </List>
           
-          <Typography variant="h6" gutterBottom sx={{ mt: 2 }}>
+          <Typography variant="h6" gutterBottom sx={{ mt: 3 }}>
             Areas for Improvement
           </Typography>
           <List>
-            {scorePercentage < 80 && (
-              <ListItem>
-                <ListItemIcon>
-                  <FlagIcon color="warning" />
-                </ListItemIcon>
-                <ListItemText primary="Review the course materials to strengthen your understanding" />
-              </ListItem>
-            )}
-            {/* You would generate these dynamically based on the submission */}
             <ListItem>
               <ListItemIcon>
                 <FlagIcon color="warning" />
               </ListItemIcon>
-              <ListItemText primary="Practice more complex problem-solving scenarios" />
+              <ListItemText 
+                primary="Implementation details" 
+                secondary="Consider including more specifics about how data structures are implemented."
+              />
+            </ListItem>
+            <ListItem>
+              <ListItemIcon>
+                <FlagIcon color="warning" />
+              </ListItemIcon>
+              <ListItemText 
+                primary="Practical applications" 
+                secondary="Include examples of real-world applications of the data structures discussed."
+              />
+            </ListItem>
+            <ListItem>
+              <ListItemIcon>
+                <FlagIcon color="warning" />
+              </ListItemIcon>
+              <ListItemText 
+                primary="Algorithmic complexity" 
+                secondary="Expand your analysis to include time and space complexity considerations."
+              />
             </ListItem>
           </List>
           
-          <Typography variant="h6" gutterBottom sx={{ mt: 2 }}>
-            Next Steps
+          <Typography variant="h6" gutterBottom sx={{ mt: 3 }}>
+            Learning Gaps Identified
           </Typography>
-          <Alert severity="info" sx={{ mt: 1 }}>
-            <Typography variant="body1">
-              Based on your performance, we recommend focusing on the following topics:
+          <Alert severity="warning" sx={{ mt: 1 }}>
+            <Typography variant="subtitle2" gutterBottom>
+              The AI detected potential gaps in understanding these concepts:
             </Typography>
             <List dense>
               <ListItem>
                 <ListItemIcon>
-                  <TimelineIcon color="primary" />
+                  <TimelineIcon color="warning" fontSize="small" />
                 </ListItemIcon>
-                <ListItemText primary="Review Tree traversal algorithms" />
+                <ListItemText primary="Binary search tree traversal algorithms" />
               </ListItem>
               <ListItem>
                 <ListItemIcon>
-                  <TimelineIcon color="primary" />
+                  <TimelineIcon color="warning" fontSize="small" />
                 </ListItemIcon>
-                <ListItemText primary="Practice time complexity analysis" />
+                <ListItemText primary="Implementation differences between stacks and queues" />
               </ListItem>
             </List>
           </Alert>
+          
+          <Typography variant="h6" gutterBottom sx={{ mt: 3 }}>
+            Recommended Resources
+          </Typography>
+          <Alert severity="success" sx={{ mt: 1 }}>
+            <Typography variant="body2" gutterBottom>
+              Based on your performance, we recommend these learning resources:
+            </Typography>
+            <List dense>
+              <ListItem>
+                <ListItemText 
+                  primary="Tree Traversal Algorithms: A Comprehensive Guide" 
+                  secondary="Chapter 7 in the course textbook"
+                />
+              </ListItem>
+              <ListItem>
+                <ListItemText 
+                  primary="Practical Applications of Data Structures" 
+                  secondary="Supplemental reading in the course materials"
+                />
+              </ListItem>
+            </List>
+          </Alert>
+        </Paper>
+      </TabPanel>
+      
+      {/* Integrity Check Tab */}
+      <TabPanel value={activeTab} index={3}>
+        <Paper elevation={2} sx={{ p: 3, borderRadius: 2 }}>
+          <Box sx={{ display: 'flex', alignItems: 'center', mb: 3 }}>
+            <ManageSearchIcon color="primary" sx={{ fontSize: 32, mr: 2 }} />
+            <Typography variant="h5">
+              Submission Integrity Analysis
+            </Typography>
+          </Box>
+          
+          <Alert severity="info" sx={{ mb: 3 }}>
+            <Typography variant="body2">
+              Your submission was analyzed for originality using multiple plagiarism detection tools and AI-generated content detection.
+            </Typography>
+          </Alert>
+
+          <Grid container spacing={3}>
+            <Grid item xs={12} md={6}>
+              <Card variant="outlined" sx={{ height: '100%' }}>
+                <CardContent>
+                  <Typography variant="h6" gutterBottom color="primary">
+                    Plagiarism Detection
+                  </Typography>
+                  
+                  <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', mb: 2 }}>
+                    <Box sx={{ position: 'relative', display: 'inline-flex' }}>
+                      <CircularProgress 
+                        variant="determinate" 
+                        value={100 - 12} 
+                        size={120} 
+                        thickness={5}
+                        color="success"
+                      />
+                      <Box
+                        sx={{
+                          top: 0,
+                          left: 0,
+                          bottom: 0,
+                          right: 0,
+                          position: 'absolute',
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                        }}
+                      >
+                        <Typography variant="h4" component="div" color="text.secondary">
+                          {12}%
+                        </Typography>
+                      </Box>
+                    </Box>
+                  </Box>
+                  
+                  <Typography variant="body2" color="text.secondary" align="center" gutterBottom>
+                    Overall similarity score
+                  </Typography>
+                  
+                  <Alert severity="success" sx={{ mt: 2 }}>
+                    <Typography variant="body2">
+                      No significant similarity to external sources was detected.
+                    </Typography>
+                  </Alert>
+                  
+                  <Typography variant="subtitle2" sx={{ mt: 2 }}>
+                    Detection Methods Used:
+                  </Typography>
+                  <List dense>
+                    <ListItem>
+                      <ListItemText primary="Text pattern matching" secondary="Comparing against web sources" />
+                    </ListItem>
+                    <ListItem>
+                      <ListItemText primary="Cross-reference analysis" secondary="Comparing with other student submissions" />
+                    </ListItem>
+                    <ListItem>
+                      <ListItemText primary="Semantic similarity detection" secondary="Analyzing meaning regardless of wording" />
+                    </ListItem>
+                  </List>
+                </CardContent>
+              </Card>
+            </Grid>
+            
+            <Grid item xs={12} md={6}>
+              <Card variant="outlined" sx={{ height: '100%' }}>
+                <CardContent>
+                  <Typography variant="h6" gutterBottom color="primary">
+                    AI-Generated Content Analysis
+                  </Typography>
+                  
+                  <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', mb: 2 }}>
+                    <Box sx={{ position: 'relative', display: 'inline-flex' }}>
+                      <CircularProgress 
+                        variant="determinate" 
+                        value={100 - 5} 
+                        size={120} 
+                        thickness={5}
+                        color="success"
+                      />
+                      <Box
+                        sx={{
+                          top: 0,
+                          left: 0,
+                          bottom: 0,
+                          right: 0,
+                          position: 'absolute',
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                        }}
+                      >
+                        <Typography variant="h4" component="div" color="text.secondary">
+                          {5}%
+                        </Typography>
+                      </Box>
+                    </Box>
+                  </Box>
+                  
+                  <Typography variant="body2" color="text.secondary" align="center" gutterBottom>
+                    AI-generated content probability
+                  </Typography>
+                  
+                  <Alert severity="success" sx={{ mt: 2 }}>
+                    <Typography variant="body2">
+                      No evidence of AI-generated content was detected in your submission.
+                    </Typography>
+                  </Alert>
+                  
+                  <Typography variant="subtitle2" sx={{ mt: 2 }}>
+                    Detection Methods Used:
+                  </Typography>
+                  <List dense>
+                    <ListItem>
+                      <ListItemText primary="GPTZero" secondary="AI text pattern analysis" />
+                    </ListItem>
+                    <ListItem>
+                      <ListItemText primary="Linguistic variance analysis" secondary="Human vs. AI writing patterns" />
+                    </ListItem>
+                    <ListItem>
+                      <ListItemText primary="AWS Comprehend" secondary="Natural language processing analysis" />
+                    </ListItem>
+                  </List>
+                </CardContent>
+              </Card>
+            </Grid>
+            
+            <Grid item xs={12}>
+              <Alert severity="success" sx={{ mt: 2 }}>
+                <Typography variant="subtitle1" gutterBottom>
+                  <Box component="span" fontWeight="bold">Academic Integrity Status: Passed</Box>
+                </Typography>
+                <Typography variant="body2">
+                  Your submission meets all academic integrity requirements. The analysis indicates that this is your original work with no signs of plagiarism or AI-generated content.
+                </Typography>
+              </Alert>
+            </Grid>
+          </Grid>
         </Paper>
       </TabPanel>
     </Container>

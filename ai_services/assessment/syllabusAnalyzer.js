@@ -66,7 +66,7 @@ Generate exactly ${questionCount} questions, one after another.`;
                 temperature: 0.8,
                 maxTokens: 2048,
                 taskType: 'quiz',
-                modelName: 'gemini-pro' // Use Gemini
+                modelName: process.env.GEMINI_MODEL || 'gemini-2.0-flash' // Use configured Gemini model
             }
         );
         
@@ -554,7 +554,7 @@ Topics (JSON array of strings):
                 temperature: 0.3,
                 maxTokens: 1000,
                 taskType: 'extraction',
-                modelName: 'gemini-pro'
+                modelName: process.env.GEMINI_MODEL || 'gemini-2.0-flash'
             }
         );
         
@@ -599,7 +599,7 @@ Topics (JSON array of strings):
             topics,
             metadata: {
                 extractedAt: new Date().toISOString(),
-                modelUsed: 'gemini-pro',
+                modelUsed: process.env.GEMINI_MODEL || 'gemini-2.0-flash',
                 topicCount: topics.length
             }
         };
@@ -708,7 +708,7 @@ async function generateAssessment(syllabusAnalysis, preferences = {}) {
         const pattern = preferences.pattern || {};
         
         // Use the latest available model name
-        const modelName = preferences.modelName || pattern.modelName || 'gemini-1.5-flash';
+        const modelName = preferences.modelName || pattern.modelName || process.env.GEMINI_MODEL || 'gemini-2.0-flash';
         console.log(`Using model ${modelName} for assessment generation`);
         
         // Build a detailed prompt with the syllabus information and pattern
@@ -767,11 +767,15 @@ Question 2: ...
         
         // Parse the response to extract questions
         console.log('Parsing model response for assessment questions...');
+        console.log('Raw response length:', response.length);
+        console.log('Raw response preview:', response.substring(0, 500) + '...');
         
         // Process the response to extract questions - use simple parsing rather than expecting JSON
         const questions = [];
         const questionRegex = /Question\s+(\d+):\s*(.*?)(?=\s*Question\s+\d+:|$)/gs;
         const questionMatches = [...response.matchAll(questionRegex)];
+        
+        console.log(`Found ${questionMatches.length} question matches via regex`);
         
         if (questionMatches && questionMatches.length > 0) {
             for (let i = 0; i < questionMatches.length; i++) {

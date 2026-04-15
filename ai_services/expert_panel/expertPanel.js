@@ -33,7 +33,7 @@ class ExpertPanelService {
     ];
     
     // Gemini model to use
-    this.geminiModel = process.env.GEMINI_MODEL || 'gemini-pro';
+    this.geminiModel = process.env.GEMINI_MODEL || 'gemini-2.5-flash';
   }
 
   /**

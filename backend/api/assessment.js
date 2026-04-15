@@ -8,6 +8,7 @@ const crypto = require('crypto');
 // Import services
 const syllabusAnalyzerService = require('../services/syllabusAnalyzerService');
 const plagiarismService = require('../services/plagiarismService');
+const Assessment = require('../models/Assessment');
 const authMiddleware = require('../middlewares/auth');
 
 // Configure multer for file uploads
@@ -390,18 +391,21 @@ router.get('/templates/:courseId', authMiddleware, async (req, res) => {
 // @access  Private (Instructor only)
 router.post('/save', authMiddleware, async (req, res) => {
   try {
-    const { 
-      title, 
-      description, 
-      courseId, 
-      questions, 
-      timeLimit, 
+    const {
+      title,
+      description,
+      courseId,
+      questions,
+      timeLimit,
       totalPoints,
       assignToAllStudents,
+      assignedStudents,
       syllabusTitle,
-      visibility
+      visibility,
+      dueDate,
+      randomizeQuestions
     } = req.body;
-    
+
     // Check if user is an instructor
     if (req.user.role !== 'instructor') {
       return res.status(403).json({
@@ -409,46 +413,63 @@ router.post('/save', authMiddleware, async (req, res) => {
         message: 'Only instructors can save assessments'
       });
     }
-    
+
     if (!title || !courseId || !questions || !Array.isArray(questions)) {
       return res.status(400).json({
         success: false,
         message: 'Missing required assessment information'
       });
     }
-    
-    // Create assessment document
-    const assessment = {
+
+    // Create new assessment in database
+    const newAssessment = new Assessment({
       title,
       description,
       courseId,
-      questions,
-      timeLimit: timeLimit || 60,
-      totalPoints: totalPoints || questions.reduce((sum, q) => sum + (q.points || 0), 0),
-      createdBy: req.user.id,
-      createdAt: new Date(),
-      assignToAllStudents: assignToAllStudents || false,
       syllabusTitle: syllabusTitle || '',
+      timeLimit: timeLimit || 60,
+      questions: questions.map(q => ({
+        text: q.text,
+        type: q.type,
+        options: q.options || [],
+        correctAnswer: q.correctAnswer,
+        points: q.points || 1,
+        explanation: q.explanation || ''
+      })),
+      dueDate,
+      createdBy: req.user.id,
+      randomizeQuestions: randomizeQuestions || false,
+      isAssignedToAllStudents: assignToAllStudents || false,
+      assignedStudents: assignedStudents || [],
+      isPublished: true, // Mark as published when saved
       visibility: visibility || {
         instructorCanSeeAnswers: true,
         studentsCanSeeAnswers: false,
         studentsCanSeeSyllabusTitle: false
       }
-    };
-    
-    // In a real implementation, you would save to the database
-    // For now, we'll simulate a successful save
-    
-    // If assignToAllStudents is true, we would also create assignments for all students in the course
-    const assignmentStatus = assessment.assignToAllStudents 
-      ? 'Assessment assigned to all students in the course' 
-      : 'Assessment saved as draft';
-    
+    });
+
+    // Save to database
+    const savedAssessment = await newAssessment.save();
+
+    console.log(`Assessment saved: "${title}" (ID: ${savedAssessment._id}) with ${questions.length} questions`);
+
     res.status(200).json({
       success: true,
-      message: `Assessment saved successfully. ${assignmentStatus}`,
-      assessmentId: '12345', // This would be the actual ID from the database
-      assessment
+      message: `Assessment saved successfully. ${assignToAllStudents ? 'Assessment assigned to all students in the course' : 'Assessment saved as draft'}`,
+      assessmentId: savedAssessment._id,
+      assessment: {
+        id: savedAssessment._id,
+        title: savedAssessment.title,
+        description: savedAssessment.description,
+        courseId: savedAssessment.courseId,
+        timeLimit: savedAssessment.timeLimit,
+        totalPoints: savedAssessment.totalPoints,
+        dueDate: savedAssessment.dueDate,
+        createdAt: savedAssessment.createdAt,
+        isAssignedToAllStudents: savedAssessment.isAssignedToAllStudents,
+        assignedStudents: savedAssessment.assignedStudents
+      }
     });
   } catch (error) {
     console.error('Error saving assessment:', error);
@@ -468,15 +489,14 @@ router.get('/student/:assessmentId', authMiddleware, async (req, res) => {
     
     // In a real implementation, you would fetch from database
     // For now, we'll use a mock assessment
-    
-    // Create a filtered version that only shows what students should see
+      // Create a filtered version that only shows what students should see
     // based on the visibility settings
     const assessment = {
       id: assessmentId,
-      title: 'Midterm Exam',
-      description: 'Test your knowledge on basic data structures',
+      title: 'Java Data Structures Assessment',
+      description: 'Test your knowledge on Java data structures implementation and concepts',
       courseId: '1',
-      courseName: 'Data Structures and Algorithms',
+      courseName: 'Data Structures and Algorithms in Java',
       timeLimit: 60,
       totalPoints: 100,
       dueDate: '2025-12-10',
@@ -484,13 +504,93 @@ router.get('/student/:assessmentId', authMiddleware, async (req, res) => {
       questions: [
         {
           id: '1',
-          text: 'Which data structure uses LIFO (Last In First Out) principle?',
+          text: 'Which Java collection interface is implemented by ArrayList and LinkedList?',
           type: 'multiple-choice',
-          options: ['Queue', 'Stack', 'Linked List', 'Tree'],
+          options: ['Set', 'List', 'Queue', 'Map'],
           points: 5
-          // Note: correctAnswer is omitted for students
+          // Note: correctAnswer is omitted for students (correct answer is "List")
         },
-        // More questions...
+        {
+          id: '2',
+          text: 'In Java, which data structure would be most appropriate for implementing a FIFO (First In First Out) queue?',
+          type: 'multiple-choice',
+          options: ['java.util.Stack', 'java.util.LinkedList', 'java.util.TreeSet', 'java.util.HashMap'],
+          points: 5
+          // Correct answer: java.util.LinkedList
+        },
+        {
+          id: '3',
+          text: 'What is the time complexity of the add() operation in a Java ArrayList when the internal array does not need resizing?',
+          type: 'multiple-choice',
+          options: ['O(1)', 'O(log n)', 'O(n)', 'O(n²)'],
+          points: 5
+          // Correct answer: O(1)
+        },
+        {
+          id: '4',
+          text: 'Which of the following Java collections guarantees that its elements are sorted in ascending order?',
+          type: 'multiple-choice',
+          options: ['ArrayList', 'LinkedList', 'TreeSet', 'HashSet'],
+          points: 5
+          // Correct answer: TreeSet
+        },
+        {
+          id: '5',
+          text: 'In Java, which interface would you use to implement a data structure that does not allow duplicate elements?',
+          type: 'multiple-choice',
+          options: ['List', 'Set', 'Queue', 'Deque'],
+          points: 5
+          // Correct answer: Set
+        },
+        {
+          id: '6',
+          text: 'What is the primary difference between HashMap and TreeMap in Java?',
+          type: 'multiple-choice',
+          options: [
+            'HashMap allows null keys, TreeMap does not',
+            'TreeMap maintains insertion order, HashMap does not',
+            'TreeMap maintains sorted key order, HashMap does not',
+            'HashMap is synchronized, TreeMap is not'
+          ],
+          points: 5
+          // Correct answer: TreeMap maintains sorted key order, HashMap does not
+        },
+        {
+          id: '7',
+          text: 'What is the time complexity for searching an element in a balanced binary search tree in Java?',
+          type: 'multiple-choice',
+          options: ['O(1)', 'O(log n)', 'O(n)', 'O(n log n)'],
+          points: 5
+          // Correct answer: O(log n)
+        },
+        {
+          id: '8',
+          text: 'Explain the concept of hashing in Java collections and how collision resolution is handled in HashMap.',
+          type: 'short-answer',
+          points: 15
+          // Sample answer would be about hash functions, buckets, and collision resolution techniques
+        },
+        {
+          id: '9',
+          text: 'Compare and contrast ArrayList and LinkedList in Java. Explain scenarios where one would be preferred over the other.',
+          type: 'short-answer',
+          points: 15
+          // Sample answer would discuss random access vs sequential access, insertion/deletion performance, etc.
+        },
+        {
+          id: '10',
+          text: 'Describe how you would implement a custom Priority Queue in Java. Include discussion of the underlying data structure and key methods.',
+          type: 'short-answer',
+          points: 15
+          // Sample answer would discuss heap implementation, offer(), poll() methods, etc.
+        },
+        {
+          id: '11',
+          text: 'Why are Java\'s collection classes designed using interfaces? What benefits does this design pattern provide?',
+          type: 'short-answer',
+          points: 20
+          // Sample answer would discuss abstraction, polymorphism, code reuse, etc.
+        }
       ]
     };
     
@@ -574,9 +674,9 @@ router.get('/results/:submissionId', authMiddleware, async (req, res) => {
       id: submissionId,
       assessmentId: '1',
       assessment: {
-        title: 'Midterm Exam',
+        title: 'Java Data Structures Assessment',
         courseId: '1',
-        courseName: 'Data Structures and Algorithms'
+        courseName: 'Data Structures and Algorithms in Java'
       },
       studentId: '123',
       studentName: 'Student Name',

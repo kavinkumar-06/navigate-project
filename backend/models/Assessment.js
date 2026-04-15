@@ -107,7 +107,16 @@ const AssessmentSchema = new Schema({
     showResultsImmediately: {
       type: Boolean,
       default: true
+    },
+    pattern: {
+      type: Object,
+      default: null
     }
+  },
+  // Store the complete pattern information
+  pattern: {
+    type: Object,
+    default: null
   }
 });
 
@@ -166,9 +175,7 @@ const SubmissionSchema = new Schema({
 
 // Create models
 const Assessment = mongoose.model('Assessment', AssessmentSchema);
-const Submission = mongoose.model('Submission', SubmissionSchema);
 
 module.exports = {
-  Assessment,
-  Submission
+  Assessment
 };
